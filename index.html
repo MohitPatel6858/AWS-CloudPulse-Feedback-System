@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CloudPulse — Smart Feedback Analyzer</title>
+<meta name="description" content="Collect and manage customer feedback using a modern AWS Serverless architecture." />
+
+<!-- Google Font -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<!-- Font Awesome -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+<!-- Applies the saved theme before first paint, so there's no flash of the wrong theme on load -->
+<script>
+  (function () {
+    var savedTheme = localStorage.getItem("cloudpulse-theme");
+    if (savedTheme === "light") {
+      document.documentElement.setAttribute("data-theme", "light");
+    }
+  })();
+</script>
+
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ===================== AMBIENT BACKGROUND ===================== -->
+<div class="bg-layer" aria-hidden="true">
+  <div class="orb orb-blue"></div>
+  <div class="orb orb-purple"></div>
+  <div class="grid-overlay"></div>
+</div>
+
+<!-- ===================== TOAST CONTAINER ===================== -->
+<div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+<!-- ===================== NAVBAR ===================== -->
+<header class="navbar">
+  <div class="navbar-inner">
+    <div class="brand">
+      <span class="brand-icon"><i class="fa-solid fa-cloud"></i></span>
+      <span class="brand-text">CloudPulse</span>
+    </div>
+
+    <nav class="nav-links">
+      <a href="#home">Home</a>
+      <a href="#feedback-form">Feedback</a>
+      <a href="#history">History</a>
+    </nav>
+
+    <div class="nav-right">
+      <div class="nav-badge">
+        <span class="status-dot"></span>
+        <span>AWS Serverless</span>
+      </div>
+
+      <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle dark or light theme">
+        <i class="fa-solid fa-moon" id="themeToggleIcon"></i>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- ===================== HERO SECTION ===================== -->
+  <section class="hero" id="home">
+    <div class="hero-inner">
+
+      <div class="hero-content fade-in-up">
+        <h1 class="hero-title">
+          Cloud<span class="gradient-text">Pulse</span>
+        </h1>
+        <p class="hero-subtitle">Smart Feedback Analyzer</p>
+
+        <p class="hero-description">
+          Collect and manage customer feedback using a modern
+          <strong>AWS Serverless architecture</strong> powered by API Gateway,
+          Lambda, DynamoDB, SNS and CloudWatch.
+        </p>
+
+        <div class="hero-actions">
+          <a href="#feedback-form" class="btn btn-primary">
+            <i class="fa-solid fa-paper-plane"></i>
+            <span>Give Feedback</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Pure illustration — no charts, no metrics -->
+      <div class="hero-visual fade-in-up delay-2" aria-hidden="true">
+        <div class="illustration">
+
+          <div class="cloud-core">
+            <i class="fa-solid fa-cloud"></i>
+          </div>
+
+          <div class="orbit-ring ring-1"></div>
+          <div class="orbit-ring ring-2"></div>
+
+          <div class="float-badge badge-1">
+            <i class="fa-solid fa-comment-dots"></i>
+          </div>
+          <div class="float-badge badge-2">
+            <i class="fa-solid fa-star"></i>
+          </div>
+          <div class="float-badge badge-3">
+            <i class="fa-solid fa-envelope"></i>
+          </div>
+          <div class="float-badge badge-4">
+            <i class="fa-solid fa-thumbs-up"></i>
+          </div>
+
+          <div class="beam beam-1"></div>
+          <div class="beam beam-2"></div>
+          <div class="beam beam-3"></div>
+
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ===================== FEEDBACK FORM SECTION ===================== -->
+  <section class="form-section" id="feedback-form">
+    <div class="section-inner">
+      <div class="section-heading">
+        <h2>Share your feedback</h2>
+        <p>Your response is submitted through API Gateway and processed by Lambda.</p>
+      </div>
+
+      <div class="form-card glass-panel">
+        <!-- Success toast mounts here, floating at the top-center of this card -->
+        <div class="form-toast-container" id="formToastContainer" aria-live="polite"></div>
+
+        <form id="feedbackForm" novalidate>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="fbName">Full Name</label>
+              <div class="input-wrap">
+                <i class="fa-solid fa-user"></i>
+                <input type="text" id="fbName" name="name" placeholder="e.g. Ananya Sharma" autocomplete="off" />
+              </div>
+              <span class="error-text" id="err-name"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="fbCategory">Category</label>
+              <div class="input-wrap">
+                <i class="fa-solid fa-layer-group"></i>
+                <select id="fbCategory" name="category">
+                  <option value="" disabled selected>Select category</option>
+                  <option value="Workshop">Workshop</option>
+                  <option value="College">College</option>
+                  <option value="Event">Event</option>
+                  <option value="Food">Food</option>
+                  <option value="Infrastructure">Infrastructure</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <span class="error-text" id="err-category"></span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Your Rating</label>
+            <div class="star-rating" id="starRating" data-rating="0">
+              <i class="fa-solid fa-star star" data-value="1"></i>
+              <i class="fa-solid fa-star star" data-value="2"></i>
+              <i class="fa-solid fa-star star" data-value="3"></i>
+              <i class="fa-solid fa-star star" data-value="4"></i>
+              <i class="fa-solid fa-star star" data-value="5"></i>
+              <span class="rating-text" id="ratingText">Tap a star to rate</span>
+            </div>
+            <span class="error-text" id="err-rating"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="fbMessage">Your Feedback</label>
+            <div class="textarea-wrap">
+              <textarea id="fbMessage" name="message" rows="5" maxlength="500" placeholder="Tell us what went well and what we can improve..."></textarea>
+              <span class="char-counter"><span id="charCount">0</span>/500</span>
+            </div>
+            <span class="error-text" id="err-message"></span>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-submit" id="submitBtn">
+            <span class="btn-content">
+              <i class="fa-solid fa-paper-plane"></i>
+              <span>Submit Feedback</span>
+            </span>
+            <span class="btn-spinner" aria-hidden="true"></span>
+          </button>
+
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== RECENT FEEDBACK SECTION ===================== -->
+  <section class="history-section" id="history">
+    <div class="section-inner">
+      <div class="section-heading history-heading">
+        <div>
+          <h2>Recent Feedback</h2>
+          <p>Latest feedback submitted by users.</p>
+        </div>
+
+        <div class="history-controls">
+          <div class="search-wrap">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="searchInput" placeholder="Search name, category or feedback..." />
+          </div>
+          <button class="btn btn-ghost btn-refresh" id="refreshBtn" type="button">
+            <i class="fa-solid fa-rotate"></i>
+            <span>Refresh</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Dashboard stat cards (derived from feedbackList, no extra API calls) -->
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-card glass-panel">
+          <div class="stat-icon stat-icon-total">
+            <i class="fa-solid fa-comment-dots"></i>
+          </div>
+          <div class="stat-content">
+            <p class="stat-label">Total Feedback</p>
+            <p class="stat-value" id="statTotalFeedback">0</p>
+          </div>
+        </div>
+
+        <div class="stat-card glass-panel">
+          <div class="stat-icon stat-icon-rating">
+            <i class="fa-solid fa-star"></i>
+          </div>
+          <div class="stat-content">
+            <p class="stat-label">Average Rating</p>
+            <p class="stat-value"><span id="statAverageRating">0.0</span> <i class="fa-solid fa-star stat-star"></i></p>
+          </div>
+        </div>
+
+        <div class="stat-card glass-panel">
+          <div class="stat-icon stat-icon-today">
+            <i class="fa-solid fa-calendar-day"></i>
+          </div>
+          <div class="stat-content">
+            <p class="stat-label">Today's Feedback</p>
+            <p class="stat-value" id="statTodayFeedback">0</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feedback Statistics (category breakdown, derived from feedbackList, no extra API calls) -->
+      <div class="section-heading category-stats-heading">
+        <h2>Feedback Statistics</h2>
+        <p>Feedback count by category.</p>
+      </div>
+
+      <div class="category-stats-grid" id="categoryStatsGrid">
+        <div class="category-stat-card glass-panel">
+          <div class="category-stat-icon">
+            <i class="fa-solid fa-school"></i>
+          </div>
+          <p class="category-stat-name">College</p>
+          <p class="category-stat-count" id="statCategoryCollege">0</p>
+        </div>
+
+        <div class="category-stat-card glass-panel">
+          <div class="category-stat-icon">
+            <i class="fa-solid fa-graduation-cap"></i>
+          </div>
+          <p class="category-stat-name">Workshop</p>
+          <p class="category-stat-count" id="statCategoryWorkshop">0</p>
+        </div>
+
+        <div class="category-stat-card glass-panel">
+          <div class="category-stat-icon">
+            <i class="fa-solid fa-champagne-glasses"></i>
+          </div>
+          <p class="category-stat-name">Event</p>
+          <p class="category-stat-count" id="statCategoryEvent">0</p>
+        </div>
+
+        <div class="category-stat-card glass-panel">
+          <div class="category-stat-icon">
+            <i class="fa-solid fa-utensils"></i>
+          </div>
+          <p class="category-stat-name">Food</p>
+          <p class="category-stat-count" id="statCategoryFood">0</p>
+        </div>
+
+        <div class="category-stat-card glass-panel">
+          <div class="category-stat-icon">
+            <i class="fa-solid fa-building"></i>
+          </div>
+          <p class="category-stat-name">Infrastructure</p>
+          <p class="category-stat-count" id="statCategoryInfrastructure">0</p>
+        </div>
+
+        <div class="category-stat-card glass-panel">
+          <div class="category-stat-icon">
+            <i class="fa-solid fa-thumbtack"></i>
+          </div>
+          <p class="category-stat-name">Other</p>
+          <p class="category-stat-count" id="statCategoryOther">0</p>
+        </div>
+      </div>
+
+      <div class="table-card glass-panel">
+        <div class="table-scroll">
+          <table class="feedback-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Category</th>
+                <th>Rating</th>
+                <th>Feedback</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody id="feedbackTableBody">
+              <!-- Rows injected by script.js -->
+            </tbody>
+          </table>
+          <div class="table-empty show" id="tableEmpty">
+            <i class="fa-solid fa-inbox"></i>
+            <p id="tableEmptyText">No feedback available.</p>
+          </div>
+          <div class="table-loading" id="tableLoading">
+            <div class="mini-spinner"></div>
+            <p>Loading feedback...</p>
+          </div>
+        </div>
+
+        <!-- Pagination (client-side only, derived from feedbackList) -->
+        <div class="pagination-controls" id="paginationControls">
+          <button class="btn btn-ghost btn-pagination" id="prevPageBtn" type="button">
+            <i class="fa-solid fa-arrow-left"></i>
+            <span>Previous</span>
+          </button>
+          <span class="pagination-info" id="pageInfo">Page 1 of 1</span>
+          <button class="btn btn-ghost btn-pagination" id="nextPageBtn" type="button">
+            <span>Next</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ===================== FOOTER ===================== -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="brand footer-brand">
+        <span class="brand-icon"><i class="fa-solid fa-cloud"></i></span>
+        <span class="brand-text">CloudPulse</span>
+      </div>
+      <p class="footer-tagline">Powered by AWS Serverless</p>
+    </div>
+
+    <div class="aws-stack">
+      <div class="aws-chip">
+        <i class="fa-solid fa-diagram-project"></i>
+        <span>API Gateway</span>
+      </div>
+      <div class="aws-chip">
+        <i class="fa-solid fa-bolt"></i>
+        <span>Lambda</span>
+      </div>
+      <div class="aws-chip">
+        <i class="fa-solid fa-database"></i>
+        <span>DynamoDB</span>
+      </div>
+      <div class="aws-chip">
+        <i class="fa-solid fa-bell"></i>
+        <span>SNS</span>
+      </div>
+      <div class="aws-chip">
+        <i class="fa-solid fa-chart-area"></i>
+        <span>CloudWatch</span>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>&copy; 2026 CloudPulse. Built for a serverless world.</span>
+    </div>
+  </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
