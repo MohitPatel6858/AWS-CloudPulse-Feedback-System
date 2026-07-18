@@ -268,7 +268,7 @@ This project helped me gain practical experience in:
 
 **B.Tech – Artificial Intelligence & Machine Learning**
 
-AWS Cloud | Java | Web Development
+AWS Cloud | Java 
 
 ### Connect with Me
 
