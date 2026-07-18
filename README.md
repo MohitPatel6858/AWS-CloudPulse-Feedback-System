@@ -32,7 +32,7 @@ This project demonstrates how multiple AWS services can be integrated to build a
 
 ### 🌐 Website
 
-**http://cloud-feedback-project.s3-website.ap-south-1.amazonaws.com**
+[![Live Demo](https://img.shields.io/badge/🚀-Live%20Demo-success?style=for-the-badge)](http://cloud-feedback-project.s3-website.ap-south-1.amazonaws.com)
 
 ---
 
